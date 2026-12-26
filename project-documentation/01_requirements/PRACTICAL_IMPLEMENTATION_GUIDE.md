@@ -121,3 +121,14 @@
 | منفذ ومختبر | يوجد كود + إعداد + اختبارات |
 | منفذ تقنياً؛ الاعتماد التشغيلي متبقٍ | الكود موجود لكن مزوداً أو السياسات الخارجية لم تُثبت |
 | متطلب تشغيلي متبقٍ | يحتاج إجراء شركة/مشغل وليس ملف كود فقط |
+
+## شرح الكود: الوظيفة أو الدالة المسؤولة وكيف تعمل
+
+- **الأصول:** نماذج `User` و`Booking` و`Payment` و`Invoice` و`AuditLog` و`SecurityAlert` وبيانات `room_access` تمثل الأصول داخل قاعدة البيانات. لا توجد دالة واحدة للجرد؛ يتم تحديد الأصل من النموذج والحقول والعلاقات.
+- **التشفير:** `EncryptedCharField.get_prep_value()` يستدعي `encrypt_value()` من `core/encryption.py` قبل التخزين، بينما `from_db_value()` يستدعي فك التشفير عند القراءة عبر ORM.
+- **قفل الدخول:** `LoginAttemptTracker.record_failed_attempt()` يزيد العداد في Redis ويحدد القفل، و`is_locked()` يفحصه، و`reset_attempts()` يمسح العدادات بعد نجاح الدخول.
+- **2FA:** `generate_totp_secret()` ينشئ السر، و`verify_totp()` يتحقق من الرمز، و`verify_backup_code()` يتحقق من الرمز الاحتياطي.
+- **عزل الفنادق:** `accessible_hotels()` يحدد الفنادق المسموحة، و`can_manage_hotel()` يتحقق من صلاحية الإدارة، و`HotelScopedObjectPermission.has_object_permission()` يطبق الفحص على الكائن.
+- **الدفع:** `PaymentViewSet.create()` و`checkout()` ينشئان الدفع وجلسة الدفع، و`GatewayWebhookView.post()` يعالج إشعار المزود بعد التحقق من توقيعه.
+- **التوافر:** `health_check()` في `hotel_management/urls.py` يقدم نقطة فحص HTTP، بينما healthchecks في Compose تفحص جاهزية الخدمات.
+
