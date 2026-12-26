@@ -121,3 +121,14 @@
 | الاختبار اليدوي | Burp reports أو steps من إعادة الإنتاج |
 
 وجود workflow فقط لا يثبت نجاح الفحص؛ يجب حفظ run حقيقي وتاريخه.
+
+## شرح الكود: الوظيفة أو الدالة المسؤولة وكيف تعمل
+
+- **اختبار المصادقة:** يختبر `LoginAPIView.post()` و`LoginAttemptTracker` عبر إرسال محاولات صحيحة وخاطئة وفحص الاستجابة والعداد والقفل.
+- **اختبار عزل الفنادق:** يختبر `accessible_hotels()` و`HotelScopedObjectPermission` باستخدام مستخدمين من فندقين مختلفين والتأكد من منع الوصول المتبادل.
+- **اختبار الدفع:** يختبر `PaymentViewSet` و`StripeGateway.verify_webhook()` التوقيع والمبلغ والمرجع ومنع الحدث المكرر.
+- **اختبار التشفير:** يختبر `EncryptedCharField` و`encrypt_value()` و`decrypt_value()` الفرق بين القيمة في ORM والقيمة المخزنة.
+- **اختبار التنبيهات:** يختبر `raise_security_alert()` و`log_security_event()` إنشاء التنبيه وسجل الحدث ونطاق ظهوره.
+- **CI:** `.github/workflows/backend-ci.yml` يشغل lint وBandit وفحوص Django وmigrations وpytest وpip-audit.
+
+ملف الاختبار يثبت السلوك المقصود، لكن لا تكتب أن الاختبار ناجح إلا عند وجود Run فعلي ناجح أو سجل محلي محفوظ بالتاريخ.
