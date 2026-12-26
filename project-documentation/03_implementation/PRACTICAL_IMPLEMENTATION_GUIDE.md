@@ -133,3 +133,15 @@ ATTEMPT_WINDOW = 15
 - Internal network للـ DB والـ Redis
 
 مثال: حتى لو اخترق التطبيق، لا يستطيع اكتساب capabilities جديدة أو تغيير root filesystem.
+
+## شرح الكود: الوظيفة أو الدالة المسؤولة وكيف تعمل
+
+- **تسجيل الدخول:** `LoginAPIView.post()` يتحقق من البيانات، يفحص القفل، يجلب المستخدم، يتحقق من كلمة المرور والبريد، ثم يطلب 2FA أو يصدر JWT ويسجل الحدث.
+- **قفل الحساب:** `LoginAttemptTracker.record_failed_attempt()` يزيد العداد ويحدد القفل، و`is_locked()` يفحص حالته، و`reset_attempts()` يعيد العداد للصفر.
+- **التفويض:** `accessible_hotels()` و`can_manage_hotel()` و`HotelScopedObjectPermission` تحدد نطاق المستخدم وتمنع تعديل كائن تابع لفندق آخر.
+- **تشفير الحقول:** `EncryptedCharField.get_prep_value()` و`from_db_value()` تمرران القيمة إلى دوال التشفير وفك التشفير عند الحفظ والقراءة.
+- **الدفع:** `PaymentViewSet.create()` و`checkout()` و`process()` و`refund()` تدير دورة الدفع، مع معاملات قاعدة البيانات و`select_for_update()` لتقليل تعارض التحديثات.
+- **Stripe:** `StripeGateway.create_checkout_session()` ينشئ جلسة دفع مستضافة، و`verify_webhook()` يتحقق من توقيع إشعار المزود.
+- **التدقيق:** `log_event()` و`log_security_event()` تحفظ الأحداث الحساسة.
+- **الأقفال:** `issue_access_credential()` يصدر بيانات وصول، و`revoke_credential()` يلغيها، و`issue_access_for_booking_on_checkin()` يربط الإصدار بتسجيل الوصول.
+
