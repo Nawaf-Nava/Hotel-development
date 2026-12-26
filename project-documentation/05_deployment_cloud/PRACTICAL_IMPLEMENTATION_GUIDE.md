@@ -147,3 +147,15 @@ openssl أو KMS encrypt
 - load test
 - WAF/DDoS
 - تسجيل العمليات في SIEM مستقل
+
+## شرح الكود: الوظيفة أو المكوّن المسؤول وكيف يعمل
+
+- **PostgreSQL:** خدمة `db` في Compose تشغل قاعدة البيانات، وتحفظ البيانات في volume، وتستخدم `pg_isready` لفحص الجاهزية.
+- **Redis وCelery:** Redis يوفر broker/cache؛ خدمة `celery` تنفذ المهام غير المتزامنة، و`celery-beat` ترسل المهام المجدولة.
+- **Django:** خدمة `backend` تنفذ migrations وcollectstatic ثم تشغل Gunicorn.
+- **Hardening:** `read_only` و`cap_drop` و`no-new-privileges` و`tmpfs` تقلل صلاحيات الحاوية وتحدد أماكن الكتابة المؤقتة.
+- **Nginx:** كتل `server` و`location` في `nginx/nginx.conf` تستقبل HTTPS، تضيف رؤوس الحماية، تطبق rate limit، ثم تمرر الطلب إلى backend أو frontend.
+- **الأسرار:** `decouple.config()` في `hotel_management/settings.py` تقرأ الإعدادات من متغيرات البيئة.
+- **Health:** `health_check()` يقدم endpoint لفحص استجابة التطبيق.
+- **Backup:** لا تظهر في Compose دالة نسخ احتياطي تلقائية. الـ volume ليس نسخة احتياطية مستقلة؛ يلزم job منفصل للنسخ والتشفير والتخزين واختبار الاستعادة.
+
