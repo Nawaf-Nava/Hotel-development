@@ -1,0 +1,105 @@
+name: Docker Build & Validation
+
+on:
+  push:
+    branches: [ development, staging, main ]
+    paths:
+      - 'Dockerfile*'
+      - 'docker-compose*.yml'
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/docker-ci.yml'
+  pull_request:
+    branches: [ development, staging, main ]
+    paths:
+      - 'Dockerfile*'
+      - 'docker-compose*.yml'
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/docker-ci.yml'
+
+jobs:
+  docker-build:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build Backend Docker Image
+        run: docker build -f Dockerfile.backend -t hotel-backend:test .
+      - name: Build Frontend Docker Image
+        run: docker build -f frontend/Dockerfile.frontend -t hotel-frontend:test ./frontend
+      - name: Verify images exist
+        run: docker images | grep hotel
+      - name: Verify backend runs as non-root and uses Gunicorn
+        run: |
+          test "$(docker image inspect hotel-backend:test --format '{{.Config.User}}')" = "app"
+          docker image inspect hotel-backend:test --format '{{json .Config.Cmd}}' | grep -q gunicorn
+      - name: Scan backend image for critical or high vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: hotel-backend:test
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+      - name: Scan frontend image for critical or high vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: hotel-frontend:test
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+
+  docker-compose-validation:
+    name: Validate Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Create .env file for validation
+        run: |
+          cat > .env << EOF
+          DEBUG=False
+          SECRET_KEY=ci-compose-secret-key-with-at-least-fifty-characters-long-123456
+          JWT_SECRET_KEY=ci-compose-jwt-key-with-at-least-fifty-characters-long-123456
+          FIELD_ENCRYPTION_KEY=rIFQaW9d68pdTqlqRFx3h4ctUKPP2e6o6tSprLOv8To=
+          ALLOWED_HOSTS=localhost,127.0.0.1,backend
+          CORS_ALLOWED_ORIGINS=http://localhost:5173
+          CSRF_TRUSTED_ORIGINS=http://localhost:5173
+          RDS_DB_NAME=hotel_management_system
+          RDS_USERNAME=postgres
+          RDS_PASSWORD=ci_strong_password
+          RDS_HOST=db
+          RDS_PORT=5432
+          REDIS_URL=redis://redis:6379/1
+          CELERY_BROKER_URL=redis://redis:6379/0
+          CELERY_RESULT_BACKEND=redis://redis:6379/0
+          FRONTEND_URL=http://localhost:5173
+          SECURE_SSL_REDIRECT=False
+          EOF
+      - name: Validate docker-compose.yml
+        run: docker compose config
+      - name: Validate production compose override
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config
+      - name: Build services
+        run: docker compose build
+      - name: Start services
+        run: docker compose up -d
+      - name: Wait for backend health
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8000/health/ >/dev/null 2>&1; then
+              echo "Backend is healthy"; exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs backend
+          exit 1
+      - name: Show service logs
+        if: always()
+        run: docker compose logs
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v

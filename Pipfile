@@ -1,0 +1,39 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+django = "*"
+python-dotenv = "*"
+dj-database-url = "*"
+djangorestframework = "*"
+django-cors-headers = "*"
+djangorestframework-simplejwt = "*"
+python-decouple = "*"
+psycopg2-binary = "*"
+pillow = "*"
+django-filter = "*"
+drf-spectacular = "*"
+celery = "*"
+redis = "*"
+django-redis = "*"
+pyotp = "*"
+qrcode = {extras = ["pil"], version = "*"}
+cryptography = "*"
+argon2-cffi = "*"
+gunicorn = "*"
+
+[dev-packages]
+pytest = "*"
+pytest-django = "*"
+pytest-cov = "*"
+factory-boy = "*"
+faker = "*"
+black = "*"
+flake8 = "*"
+bandit = "*"
+pip-audit = "*"
+
+[requires]
+python_version = "3.13"
