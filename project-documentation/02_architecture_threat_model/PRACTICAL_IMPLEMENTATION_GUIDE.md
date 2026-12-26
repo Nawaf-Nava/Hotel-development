@@ -104,3 +104,15 @@
 - PostgreSQL وRedis ليسا exposed للشبكة الخارجية.
 
 مثال عملي: إذا كان المتصفح يحاول الاتصال بقاعدة البيانات مباشرة على المنفذ، لا توجد مسار نشر عام لقاعدة البيانات؛ لذلك لا يصل إليها.
+
+## شرح الكود: الوظيفة أو الدالة المسؤولة وكيف تعمل
+
+- **Spoofing:** `LoginAPIView.post()` يتحقق من بيانات الدخول والقفل، ويطلب 2FA عند تفعيله قبل إصدار جلسة الدخول.
+- **Tampering:** `StripeGateway.verify_webhook()` يتحقق من توقيع الإشعار على جسم الطلب الخام، بينما serializers تتحقق من مدخلات API.
+- **Repudiation:** `log_event()` و`log_security_event()` في `core/audit.py` تحفظ معلومات الحدث والفاعل والهدف وبيانات الطلب.
+- **Information Disclosure:** `encrypt_value()` و`decrypt_value()` تحمي الحقول الحساسة، و`HotelScopedObjectPermission` تمنع الوصول خارج نطاق الفندق.
+- **Denial of Service:** إعداد `limit_req` في Nginx وDRF throttling و`LoginAttemptTracker` تحد من معدلات الطلبات ومحاولات الدخول.
+- **Elevation of Privilege:** `can_manage_hotel()` و`has_object_permission()` تتحققان من الدور ونطاق الفندق على الخادم.
+- **حدود الشبكة:** شبكتا `internal` و`edge` في Compose تفصلان خدمات قاعدة البيانات وRedis عن مسار الواجهة الخارجي.
+
+**التتبع:** نقطة دخول الطلب ← الدالة/الإعداد الذي يطبق الضابط ← الاختبار الذي يتحقق من النتيجة.
