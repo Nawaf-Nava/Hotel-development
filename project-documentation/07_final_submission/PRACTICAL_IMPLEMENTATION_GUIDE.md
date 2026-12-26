@@ -130,3 +130,16 @@
 بل قل:
 
 > النظام يطبق ضوابط كود قابلة للاختبار للـ RBAC والتشفير وJWT و2FA وAudit والـ Webhook والسعة والمخزون، ويربطها بخط CI وDocker hardening. العناصر السحابية الخارجية مثل SIEM والنسخ الاحتياطي المشفر وASV/SBOM تحتاج تشغيلاً وإثباتاً في بيئة الإنتاج قبل اعتبارها مكتملة بالكامل.
+
+## شرح الكود: الوظيفة أو الدالة المسؤولة وكيف تعمل
+
+- **الدخول:** `LoginAPIView.post()` يفحص البيانات والقفل وكلمة المرور وحالة الحساب، ثم يطلب 2FA أو يصدر JWT ويسجل الحدث.
+- **القفل:** `LoginAttemptTracker.record_failed_attempt()` يزيد العداد ويحدد وقت القفل، و`is_locked()` يفحص الحالة.
+- **عزل الفندق:** `accessible_hotels()` و`HotelScopedObjectPermission.has_object_permission()` يحددان نطاق البيانات المسموح به.
+- **التشفير:** `EncryptedCharField.get_prep_value()` و`from_db_value()` يشفّران القيمة قبل التخزين ويفكانها عند القراءة.
+- **الدفع:** `PaymentViewSet.checkout()` يستدعي `StripeGateway.create_checkout_session()` لإنشاء جلسة الدفع، ثم `verify_webhook()` يتحقق من الإشعار قبل تحديث الحالة.
+- **التدقيق:** `log_event()` و`log_security_event()` تسجلان العملية الحساسة.
+- **الأقفال:** `issue_access_for_booking_on_checkin()` يصدر صلاحية الوصول عند تسجيل الوصول، و`revoke_booking_access()` يلغي صلاحيات الحجز.
+- **CI وDocker:** ملفات Workflow تنفذ الفحوص الآلية، و`docker-compose.yml` يشغل الخدمات والحاويات.
+
+افتح الدالة المذكورة أمام المراجع، واشرح مدخلاتها وخطواتها ومخرجاتها، ثم افتح الاختبار المقابل. لا تنسب نجاحاً لأي فحص دون Run أو سجل إثبات حقيقي.
